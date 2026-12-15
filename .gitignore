@@ -2,3 +2,9 @@ build/
 out/
 __pycache__/
 .DS_Store
+
+dist/
+engine-src/
+mac-tools/
+mac-build/
+mac-install/

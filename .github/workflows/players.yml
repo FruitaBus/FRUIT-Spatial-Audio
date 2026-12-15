@@ -1,0 +1,80 @@
+name: Solo test packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, build/audio-0.2.0]
+    paths: ['native/**', 'distribution/**', 'machinery.lua', 'prepare.py', 'recoil.patch', '.github/workflows/players.yml']
+permissions:
+  contents: read
+concurrency:
+  group: solo-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  developer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4 liblua5.4-0 libopenal1
+          bash test.sh
+          python3 distribution/check.py
+          mkdir -p dist
+          git archive --prefix=FRUIT-Spatial-Audio/ -o dist/FRUIT-Audio-Developer.zip HEAD
+          cd dist && sha256sum FRUIT-Audio-Developer.zip > FRUIT-Audio-Developer.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Developer
+          path: dist/*
+          if-no-files-found: error
+  players:
+    needs: developer
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux
+            runner: ubuntu-24.04
+          - target: windows
+            runner: ubuntu-24.04
+          - target: mac
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.target == 'mac' && 'Neo-K-Labs/RecoilEngine' || 'beyond-all-reason/RecoilEngine' }}
+          ref: ${{ matrix.target == 'mac' && '4a8a8621190bc77146e41bcf9fe1aba8890ff3fe' || '5d49e1a83fe72a4f52e5923cd3d9c5e5b7118ad6' }}
+          path: engine-src
+          submodules: recursive
+          persist-credentials: false
+      - run: python3 distribution/build.py patch "$TARGET" engine-src
+      - if: matrix.target != 'mac'
+        run: |
+          bash engine-src/docker-build-v2/build.sh --arch amd64 -j 3 "$TARGET" -DVERSION_OVERRIDE=2026.11.08
+          python3 distribution/build.py package "$TARGET" "engine-src/build-amd64-$TARGET/install"
+      - if: matrix.target == 'mac'
+        uses: actions/checkout@v4
+        with:
+          repository: FruitaBus/ZeroK-MacOS
+          ref: 97d93d5fcf7df36382ead3147640cf3ac443ee71
+          path: mac-tools
+          sparse-checkout: port-source
+          persist-credentials: false
+      - if: matrix.target == 'mac'
+        run: |
+          bash distribution/mac.sh
+          python3 distribution/build.py package mac mac-install
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Solo-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error

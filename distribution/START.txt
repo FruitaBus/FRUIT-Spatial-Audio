@@ -1,0 +1,16 @@
+FRUIT Industries   /   Spatial Audio 0.2.0   /   Solo test
+
+This experimental engine uses local game content. You need Zero-K v1.14.12.5 and a downloaded map. No game, map, lobby, updater or online play is included.
+
+1. Unpack the whole archive into a new, writable directory outside your game install. Keep the folders together. Only use trusted packages and local content.
+2. Close Zero-K. Run Play.cmd on Windows, bash Play.sh on Linux or bash Play.command on Apple Silicon macOS 26+. macOS builds have local ad hoc signatures only. macOS may block downloaded previews. Use a local build if blocked.
+3. Paste the absolute path to your existing game data directory without quotes. Look for maps plus games or packages and pool inside. On Mac, if the content is split between your profile and app, use a separate folder containing copies of maps, games, packages and pool from both. Do not move the originals.
+4. Enter an installed map's exact title including version, or press Return for TitanDuel 2.2. Recoil starts a solo sandbox with no opponent.
+5. Zoom in, build a factory, move a vehicle across the screen and pause. Try these chat commands.
+
+/luaui fruitaudio debug
+/luaui fruitaudio off
+/luaui fruitaudio on
+/luaui fruitaudio soft
+
+Check profile/infolog.txt for "native slots" and "Native audio capacity". If the map or game is missing, check titles and data paths. Report OS, CPU, audio output and any error after removing personal paths. The profile contains settings, logs and caches. Quit and remove this extracted directory to uninstall. Never replace the online engine with this build.
