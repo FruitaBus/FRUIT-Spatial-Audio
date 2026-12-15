@@ -42,6 +42,11 @@ def candidates(extra=()):
         yield Path(p)
     for k in ['ZKMACOS_DATA_DIR','ZEROK_DATA_DIR','SPRING_WRITEDIR']:
         if os.getenv(k): yield Path(os.environ[k])
+    if MAC:
+        yield HOME/'Downloads/Zero-K.app'
+        dist=HOME/'Downloads/FRUIT-Sparkle-Development/port-source/dist'
+        for name in ['fruit-playtest-090-R2','fruit-playtest-090','fruit-preview-078']:
+            yield dist/name/'Zero-K.app'
     for p in libraries: yield p/'steamapps/common/Zero-K'
     for p in common:
         for name in ['Zero-K','ZeroK','Spring','FRUIT-090-Playtest']: yield p/name
@@ -119,8 +124,8 @@ def startargs(opts,title,ai):
   StartPosType=0;
   [PLAYER0]{{Name=Player;Team=0;Spectator=0;}}
   [AI0]{{Name=Opponent;ShortName=CAI;Team=1;Host=0;}}
-  [TEAM0]{{TeamLeader=0;AllyTeam=0;Side=Arm;RGBColor=0.2 0.9 0.5;}}
-  [TEAM1]{{TeamLeader=0;AllyTeam=1;Side=Arm;RGBColor=1 0.35 0.2;}}
+  [TEAM0]{{TeamLeader=0;AllyTeam=0;RGBColor=0.2 0.9 0.5;}}
+  [TEAM1]{{TeamLeader=0;AllyTeam=1;RGBColor=1 0.35 0.2;}}
   [ALLYTEAM0]{{NumAllies=0;}}
   [ALLYTEAM1]{{NumAllies=0;}}
 }}
@@ -141,7 +146,7 @@ def report(games,maps,paths,last,ai):
         'Engine 2026.11.08',GAME+' detected: '+str(GAME in games),'Audio widget package detected: '+str(MOD in games),
         'Data folders: '+str(len(paths)),'Maps: '+str(len(maps)),'AI selected: '+str(ai),'Last result: '+last])
 
-def main():
+def main(test_folder=None):
     BASE.mkdir(parents=True,exist_ok=True)
     prefs=BASE/'preferences.json'
     try: saved=json.loads(prefs.read_text())
@@ -197,7 +202,7 @@ def main():
         busy(True)
         status.config(text='Checking local game content…',fg=muted)
         def work():
-            paths=locate(extra)
+            paths=locate(extra) if test_folder is None else [test_folder]
             return ('scan',paths,*scan(ROOT,BASE,paths))
         task(work)
     def add():
@@ -256,7 +261,18 @@ def main():
     ui.protocol('WM_DELETE_WINDOW',lambda:ui.bell() if state['busy'] else ui.destroy())
     rescan()
     poll()
+    if test_folder is not None:
+        def check_ui():
+            if state['busy']:
+                ui.after(150,check_ui)
+                return
+            passed.append(state['last']=='Ready' and choice.get()=='Frost 2.0' and not play.instate(['disabled']))
+            ui.destroy()
+        passed=[]
+        ui.after(200,check_ui)
     ui.mainloop()
+    if test_folder is not None and passed!=[True]:
+        raise RuntimeError('GUI did not reach Ready')
 
 if __name__=='__main__':
     if WIN and getattr(sys,'frozen',False):
@@ -281,8 +297,6 @@ if __name__=='__main__':
             assert startargs(opts,'Frost 2.0',False)[1]=='--map=Frost 2.0'
             assert 'ShortName=CAI' in Path(startargs(opts,'Frost 2.0',True)[0]).read_text()
             assert str(data) not in report(games,maps,[data],'Ready',False)
-            t=tk.Tk()
-            t.withdraw()
-            t.update()
-            t.destroy()
+            BASE=tmp
+            main(data)
     else: main()

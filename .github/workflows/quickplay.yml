@@ -16,6 +16,7 @@ jobs:
           - {target: windows, os: windows-latest, id: '16848134689', hash: c22620c809cdc25a4149ea6a19d17ead8218a034ad079569488f7b86147f66b3}
           - {target: mac, os: macos-26, id: '16847627980', hash: 807e81702185287226ccff04232177d0a84e2de73e70630328024685c2eac616}
           - {target: linux, os: ubuntu-24.04, id: '16852038863', hash: 0aae6ea78a33eb6a0a19b8d857507b96ec44e303990e60f6fc93178ef8a6e60a}
+    name: Quickplay (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     env:
