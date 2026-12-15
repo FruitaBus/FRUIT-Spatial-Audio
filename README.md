@@ -12,6 +12,21 @@ Put on headphones. A vehicle accelerates across the stereo field, followed by a 
 
 For solo testing, download a completed platform artifact and supply your local Zero-K v1.14.12.5 content and a map. The Developer artifact contains the full source and demo. Builds are separate from the regular Zero-K launcher.
 
+### 0.2.0 test downloads
+
+Sign in to GitHub, download one artifact and unpack **both layers**. Keep the engine outside your regular game installation. [Read setup and troubleshooting](distribution/START.txt) before launching.
+
+| Download | Start | Verified |
+|---|---|---|
+| [Windows x64 · 49 MB](https://github.com/FruitaBus/FRUIT-Spatial-Audio/actions/runs/49468063297/artifacts/16848134689) | Play.cmd | Windows process exit with --version |
+| [Linux x64 · 27 MB](https://github.com/FruitaBus/FRUIT-Spatial-Audio/actions/runs/49483669520/artifacts/16852038863) | bash Play.sh | Ubuntu 24.04, before and after stripping debug symbols |
+| [macOS ARM64 · 30 MB](https://github.com/FruitaBus/FRUIT-Spatial-Audio/actions/runs/49468063297/artifacts/16847627980) | bash Play.command | macOS 26, ad hoc signature and version check |
+| [Developer · 3 MB](https://github.com/FruitaBus/FRUIT-Spatial-Audio/actions/runs/49468063297/artifacts/16845503175) | README.md | Source, OpenAL loopback tests, demo and build scripts |
+
+[Build log](https://github.com/FruitaBus/FRUIT-Spatial-Audio/actions/runs/49468063297) · [Native startup checks](https://github.com/FruitaBus/FRUIT-Spatial-Audio/actions/runs/49483669520)
+
+These temporary Actions downloads contain the engines from commit 5fe2a13. Linux uses the compact repack. No playthrough has been verified with these standalone archives. Linux needs SDL2 and OpenAL. See [package instructions](PACKAGES.md) for dependencies. macOS may block ad hoc builds. Do not replace your multiplayer engine.
+
 ## Can I play with this source tree?
 
 This is source for engine and game developers. It requires both a patched Recoil engine and a LuaUI widget. Stock Zero-K lacks the new call, so the widget stays silent there. No installer or engine binary is included. Anyone can listen to the demo. Developers can run the mixer without installing Zero-K. The Mac launcher, updater, lobby and weather mod are independent of this package.
@@ -19,8 +34,8 @@ This is source for engine and game developers. It requires both a patched Recoil
 | Evidence | Scope |
 |---|---|
 | Apple Silicon | Earlier integrated build played in a seven-minute solo skirmish. This extraction includes a newer construction sound. |
-| Linux | OpenAL Soft stereo loopback, Lua binding harness and mocked widget tests passed. Full game pending. |
-| Windows | Build and playback unverified. |
+| Linux | Compiled, started with --version and passed OpenAL Soft loopback, Lua binding and mocked widget tests. Gameplay pending. |
+| Windows | Compiled and started with --version. Gameplay pending. |
 | Multiplayer, replays and spectators | Disabled by the widget. No compatibility claim. |
 
 ## Run the mixer without Zero-K

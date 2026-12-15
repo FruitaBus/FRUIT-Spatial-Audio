@@ -1,8 +1,9 @@
 name: Check packaged engines
 on:
-  push:
-    branches: [build/audio-0.2.0]
-    paths: ['.github/workflows/verify.yml']
+  workflow_run:
+    workflows: ['Solo test packages']
+    branches: [main]
+    types: [completed]
   workflow_dispatch:
     inputs:
       run:
@@ -14,6 +15,7 @@ permissions:
   contents: read
 jobs:
   smoke:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     strategy:
       fail-fast: false
       matrix:
@@ -24,7 +26,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     env:
-      RUN_ID: ${{ inputs.run || '49468063297' }}
+      RUN_ID: ${{ inputs.run || github.event.workflow_run.id }}
       TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/setup-python@v5
@@ -37,7 +39,7 @@ jobs:
         run: |
           [[ "$RUN_ID" =~ ^[0-9]+$ ]] || exit 1
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
-          python -c "import json; r=json.load(open('run.json')); assert r['path']=='.github/workflows/players.yml' and r['conclusion']=='success' and r['event'] in ['push','workflow_dispatch'] and r['head_branch'] in ['main','build/audio-0.2.0']"
+          python -c "import json,os; r=json.load(open('run.json')); assert r['path']=='.github/workflows/players.yml' and r['conclusion']=='success' and r['event'] in ['push','workflow_dispatch'] and (r['head_branch']=='main' or r['head_branch'].startswith('build/')) and r['head_repository']['full_name']==os.environ['GITHUB_REPOSITORY']"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n "Solo-$TARGET"
       - if: matrix.target == 'linux'
         run: |
