@@ -1,0 +1,70 @@
+name: Check packaged engines
+on:
+  push:
+    branches: [build/audio-0.2.0]
+    paths: ['.github/workflows/verify.yml']
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful Solo test packages run ID
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: linux, os: ubuntu-24.04}
+          - {target: windows, os: windows-latest}
+          - {target: mac, os: macos-26}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      RUN_ID: ${{ inputs.run || '49468063297' }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Download trusted build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || exit 1
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
+          python -c "import json; r=json.load(open('run.json')); assert r['path']=='.github/workflows/players.yml' and r['conclusion']=='success' and r['event'] in ['push','workflow_dispatch'] and r['head_branch'] in ['main','build/audio-0.2.0']"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n "Solo-$TARGET"
+      - name: Check archive, individual files and executable
+        shell: python
+        run: |
+          from pathlib import Path
+          import hashlib, os, subprocess, zipfile, json, tarfile
+          def check(file, digest):
+              with file.open('rb') as f:
+                  assert hashlib.file_digest(f,'sha256').hexdigest()==digest, file
+          target=os.environ['TARGET']
+          side=next(Path('.').glob('FRUIT*.sha256'))
+          archive=side.with_suffix('')
+          check(archive,side.read_text().split()[0])
+          if target=='linux':
+              with tarfile.open(archive) as t: t.extractall('test',filter='data')
+          else:
+              with zipfile.ZipFile(archive) as z: z.extractall('test')
+          root=next(Path('test').iterdir()).resolve()
+          for line in (root/'SHA256SUMS').read_text().splitlines():
+              digest,p=line.split('  ',1)
+              check(root/p,digest)
+          assert json.load(open('run.json'))['head_sha'] in (root/'BUILD.txt').read_text()
+          with zipfile.ZipFile(next((root/'engine/games').glob('*.sdz'))) as z:
+              assert b'FruitScene090' in z.read('LuaUI/Widgets/snd_fruit_machines.lua')
+          print('Checksums, provenance and widget OK',flush=True)
+          for f in sorted(root.rglob('*'),key=lambda f:f.stat().st_size,reverse=True)[:6]:
+              print(f.name,f.stat().st_size,flush=True)
+          exe=root/({'windows':'engine/spring.exe','mac':'Contents/MacOS/spring','linux':'engine/spring'}[target])
+          if target=='mac': exe.chmod(0o755)
+          subprocess.run([str(exe),'--version'],cwd=exe.parent,timeout=45,check=True)
