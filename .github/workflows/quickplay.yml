@@ -1,0 +1,51 @@
+name: Quickplay 0.2.1
+on:
+  workflow_dispatch:
+  push:
+    branches: [test/quickplay-021]
+    paths: ['quickplay/**', '.github/workflows/quickplay.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  launchers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: windows, os: windows-latest, id: '16848134689', hash: c22620c809cdc25a4149ea6a19d17ead8218a034ad079569488f7b86147f66b3}
+          - {target: mac, os: macos-26, id: '16847627980', hash: 807e81702185287226ccff04232177d0a84e2de73e70630328024685c2eac616}
+          - {target: linux, os: ubuntu-24.04, id: '16852038863', hash: 0aae6ea78a33eb6a0a19b8d857507b96ec44e303990e60f6fc93178ef8a6e60a}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ matrix.id }}
+          DIGEST: ${{ matrix.hash }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT/zip" > original.zip
+          python -c "import os,hashlib,zipfile; assert hashlib.sha256(open('original.zip','rb').read()).hexdigest()==os.environ['DIGEST']; zipfile.ZipFile('original.zip').extractall('input')"
+      - run: python -m pip install 'pyinstaller>=6.13,<7'
+        shell: bash
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libsdl2-2.0-0 libopenal1 libgl1 libglu1-mesa libxcursor1 libxrandr2 libxinerama1 libxss1 libasound2t64 libpulse0 libfontconfig1
+          xvfb-run -a python quickplay/package.py
+      - if: runner.os != 'Linux'
+        run: python quickplay/package.py
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ready/*
+          if-no-files-found: error

@@ -1,0 +1,28 @@
+FRUIT Industries  /  Spatial Audio 0.2.1  /  Solo preview
+
+1. Extract the whole download somewhere separate from Zero-K. Leave all files together.
+2. Open Play FRUIT. On Linux, run the Play FRUIT executable from the extracted folder.
+3. Choose a map and click Play. The checkbox adds an experimental computer opponent.
+
+You need an existing Zero-K v1.14.12.5 installation and a downloaded map.
+If automatic detection misses either, click Add game folder. Choose the trusted
+folder containing maps, games or packages and pool. Add another folder for
+split installations. Rescan after downloading content. No account login in the launcher.
+
+Zoom in and drive a vehicle across your view. Try construction and pause.
+Type /luaui fruitaudio debug in chat to see the active sound count.
+Type /luaui fruitaudio off or /luaui fruitaudio on to compare.
+
+Copy diagnostics copies a short summary to the clipboard. Review it before
+sharing. No automatic uploads. On Linux, paste before closing the launcher.
+
+Windows and Mac previews are not signed for general distribution. The Mac app
+has a local ad hoc signature only. If your OS blocks a test package, stop and
+report the warning. Do not disable system protections.
+On Ubuntu 24.04 desktop, missing runtime libraries can be installed with
+sudo apt install libsdl2-2.0-0 libopenal1 libgl1 libglu1-mesa libxcursor1 libxrandr2 libxinerama1 libxss1 libasound2t64 libpulse0 libfontconfig1
+
+Quit and remove the extracted files to uninstall. The private profile is under
+FRUIT Quickplay/0.2.1 in LocalAppData (Windows), ~/Library/Application Support
+(macOS), or ~/.local/share (Linux). Remove that folder to clear test settings.
+The engine, game rules and audio widget retain version 0.2.0. The launcher is 0.2.1.
