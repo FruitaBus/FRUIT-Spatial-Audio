@@ -6,7 +6,13 @@
 
 Put on headphones. A vehicle accelerates across the stereo field, followed by a walker at 6 seconds, hover drive at 9.6, construction at 13.2 and a factory at 16.8. The demo uses the actual OpenAL mixer with scripted positions. It contains no gameplay footage.
 
-## Can I play with this?
+## Choose a package
+
+[Player builds and instructions](PACKAGES.md) · [Automated builds](https://github.com/FruitaBus/FRUIT-Spatial-Audio/actions/workflows/players.yml)
+
+For solo testing, download a completed platform artifact and supply your local Zero-K v1.14.12.5 content and a map. The Developer artifact contains the full source and demo. Builds are separate from the regular Zero-K launcher.
+
+## Can I play with this source tree?
 
 This is source for engine and game developers. It requires both a patched Recoil engine and a LuaUI widget. Stock Zero-K lacks the new call, so the widget stays silent there. No installer or engine binary is included. Anyone can listen to the demo. Developers can run the mixer without installing Zero-K. The Mac launcher, updater, lobby and weather mod are independent of this package.
 
@@ -29,7 +35,7 @@ ffmpeg -f s16le -ar 44100 -ac 2 -i build/pass.raw build/listen.wav
 
 The harness uses a virtual output device. The tests check left/right energy, eight voices through 1,000 reorderings, timeout, teardown, reduced capacity, binding limits, and a mock scene with 300 units. These are functional tests. Frame-rate measurements remain open.
 
-For a compile check on Linux, macOS or Windows with Python 3, CMake and a C++17 compiler, run `python prepare.py`, `cmake -S . -B out`, then `cmake --build out --config Debug`. The included GitHub workflow compiles test objects on all three systems and runs the harness on Linux. It does not build game clients.
+For a compile check on Linux, macOS or Windows with Python 3, CMake and a C++17 compiler, run `python prepare.py`, `cmake -S . -B out`, then `cmake --build out --config Debug`. The Audio components workflow compiles test objects on all three systems and runs the harness on Linux. It does not build game clients.
 
 ## Integrate with Recoil
 

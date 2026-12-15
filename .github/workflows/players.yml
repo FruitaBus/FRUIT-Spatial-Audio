@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ${{ matrix.target == 'mac' && 'Neo-K-Labs/RecoilEngine' || 'beyond-all-reason/RecoilEngine' }}
-          ref: ${{ matrix.target == 'mac' && '4a8a8621190bc77146e41bcf9fe1aba8890ff3fe' || '5d49e1a83fe72a4f52e5923cd3d9c5e5b7118ad6' }}
+          ref: ${{ matrix.target == 'mac' && '4a8a8621190bc77146e41bcf9fe1aba8890ff3fe' || 'refs/tags/2026.11.08' }}
           path: engine-src
           submodules: recursive
           persist-credentials: false
