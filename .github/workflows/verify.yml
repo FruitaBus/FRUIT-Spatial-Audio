@@ -39,6 +39,10 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" > run.json
           python -c "import json; r=json.load(open('run.json')); assert r['path']=='.github/workflows/players.yml' and r['conclusion']=='success' and r['event'] in ['push','workflow_dispatch'] and r['head_branch'] in ['main','build/audio-0.2.0']"
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" -n "Solo-$TARGET"
+      - if: matrix.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsdl2-2.0-0 libopenal1 libgl1 libglu1-mesa libxcursor1 libxrandr2 libxinerama1 libxss1 libasound2t64 libpulse0 libfontconfig1
       - name: Check archive, individual files and executable
         shell: python
         run: |
@@ -67,4 +71,31 @@ jobs:
               print(f.name,f.stat().st_size,flush=True)
           exe=root/({'windows':'engine/spring.exe','mac':'Contents/MacOS/spring','linux':'engine/spring'}[target])
           if target=='mac': exe.chmod(0o755)
+          if target=='linux':
+              subprocess.run(['ldd',str(exe)])
           subprocess.run([str(exe),'--version'],cwd=exe.parent,timeout=45,check=True)
+          if target=='linux':
+              import shutil
+              engine=exe.parent
+              for name in ('spring-headless','spring-dedicated','pr-downloader','libunitsync.so'):
+                  (engine/name).unlink(missing_ok=True)
+              if (engine/'AI').exists(): shutil.rmtree(engine/'AI')
+              subprocess.run(['strip','--strip-debug',exe],check=True)
+              subprocess.run([str(exe),'--version'],cwd=engine,timeout=45,check=True)
+              with (root/'START.txt').open('a') as f:
+                  f.write('\nLinux requires SDL2 and desktop OpenGL. On Ubuntu 24.04 install libsdl2-2.0-0 libopenal1 libgl1 libglu1-mesa libxcursor1 libxrandr2 libxinerama1 libxss1 libasound2t64 libpulse0 libfontconfig1.\n')
+              def sha(p):
+                  with p.open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+              (root/'SHA256SUMS').unlink()
+              (root/'SHA256SUMS').write_text(''.join(sha(p)+'  '+p.relative_to(root).as_posix()+'\n' for p in sorted(root.rglob('*')) if p.is_file()))
+              Path('compact').mkdir()
+              output=Path('compact')/archive.name
+              with tarfile.open(output,'w:gz') as t: t.add(root,arcname=root.name)
+              (output.parent/side.name).write_text(sha(output)+'  '+archive.name+'\n')
+              print('Compact Linux bytes',output.stat().st_size)
+      - if: matrix.target == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Solo-linux-compact
+          path: compact/*
+          if-no-files-found: error
