@@ -1,0 +1,62 @@
+--- a/rts/Lua/LuaUnsyncedCtrl.cpp
++++ b/rts/Lua/LuaUnsyncedCtrl.cpp
+@@ -125,6 +125,7 @@
+ ******************************************************************************/
+ 
+ 
++#include "../Fruit090/Binding.h"
+ bool LuaUnsyncedCtrl::PushEntries(lua_State* L)
+ {
+ 	REGISTER_LUA_CFUNC(Ping);
+@@ -144,6 +145,10 @@
+ 
+ 	REGISTER_LUA_CFUNC(LoadSoundDef);
+ 	REGISTER_LUA_CFUNC(PlaySoundFile);
++    if (!CLuaHandle::GetHandleSynced(L)) {
++        lua_pushcfunction(L, Fruit::Submit);
++        lua_setfield(L, -2, "FruitScene090");
++    }
+ 	REGISTER_LUA_CFUNC(StopSoundByFilename);
+ 	REGISTER_LUA_CFUNC(PlaySoundStream);
+ 	REGISTER_LUA_CFUNC(StopSoundStream);
+--- a/rts/System/Sound/OpenAL/Sound.cpp
++++ b/rts/System/Sound/OpenAL/Sound.cpp
+@@ -46,6 +46,7 @@
+ #include "System/float3.h"
+ 
+ 
++#include "../../../Fruit090/Mixer.h"
+ spring::recursive_mutex soundMutex;
+ 
+ // snd_device used to be filled from OpenAL's device list, whose names put this before the system's
+@@ -800,7 +801,11 @@
+ 		}
+ 
+ 		// generate sound sources; after this <soundSources> never changes size
+-		GenSources(GetMaxMonoSources(curDevice, cfgMaxSounds));
++		const int total = GetMaxMonoSources(curDevice, cfgMaxSounds+16);
++        const int voices = std::clamp((total - 24) / 2, 0, 8);
++        GenSources(std::min(cfgMaxSounds, total - 2 * voices));
++        Fruit::mixer.init(voices);
++        LOG("[FRUIT 090] native slots %d", Fruit::bus().capacity.load());
+ 
+ 		{
+ 			// set distance model (sound attenuation)
+@@ -854,7 +859,8 @@
+ 		LOG("[Sound::%s][3] #sources=%u #items=%u", __func__, uint32_t(soundSources.size()), uint32_t(soundItems.size()));
+ 
+ 		// destruct items before context cleanup
+-		soundSources.clear();
++		Fruit::mixer.close();
++        soundSources.clear();
+ 		soundItems.clear();
+ 
+ 		LOG("[Sound::%s][4] ctx=%p dev=%p", __func__, curContext, curDevice);
+@@ -887,6 +893,7 @@
+ 
+ 	CheckError("[Sound::Update]");
+ 	UpdateListenerReal();
++    Fruit::mixer.tick(Channels::General->GetVolume());
+ }
+ 
+ size_t CSound::MakeItemFromDef(const SoundItemNameMap& itemDef)

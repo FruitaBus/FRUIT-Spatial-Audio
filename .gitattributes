@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.pcm binary
+*.mp4 binary
+*.mp3 binary
